@@ -1,12 +1,14 @@
 package org.example;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        MetodoPago[] pagos = new MetodoPago[20];
-        int totalRegistrados = 0;
+        ArrayList<MetodoPago> pagos = new ArrayList<>();
         int opcion;
 
         do {
@@ -21,11 +23,6 @@ public class Main {
             sc.nextLine();
 
             if (opcion >= 1 && opcion <= 3) {
-                if (totalRegistrados >= pagos.length) {
-                    System.out.println("Limite de pagos alcanzado.");
-                    continue;
-                }
-
                 System.out.print("Titular: ");
                 String titular = sc.nextLine();
                 System.out.print("Monto: ");
@@ -37,18 +34,18 @@ public class Main {
                     String numTarjeta = sc.nextLine();
                     System.out.print("Banco: ");
                     String banco = sc.nextLine();
-                    pagos[totalRegistrados++] = new PagoTarjeta(titular, monto, numTarjeta, banco);
+                    pagos.add(new PagoTarjeta(titular, monto, numTarjeta, banco));
                 } else if (opcion == 2) {
                     System.out.print("Monto recibido: ");
                     double recibido = sc.nextDouble();
                     sc.nextLine();
-                    pagos[totalRegistrados++] = new PagoEfectivo(titular, monto, recibido);
+                    pagos.add(new PagoEfectivo(titular, monto, recibido));
                 } else if (opcion == 3) {
                     System.out.print("Numero de cuenta: ");
                     String cuenta = sc.nextLine();
                     System.out.print("Banco: ");
                     String banco = sc.nextLine();
-                    pagos[totalRegistrados++] = new PagoTransferencia(titular, monto, cuenta, banco);
+                    pagos.add(new PagoTransferencia(titular, monto, cuenta, banco));
                 }
                 System.out.println("Pago agregado correctamente.");
 
@@ -57,38 +54,30 @@ public class Main {
                 int rechazados = 0;
                 double montoAprobado = 0;
                 double montoRechazado = 0;
-                double totalTarjeta = 0;
-                double totalEfectivo = 0;
-                double totalTransferencia = 0;
+
+                Map<String, Double> montosPorMetodo = new LinkedHashMap<>();
+                montosPorMetodo.put("Tarjeta", 0.0);
+                montosPorMetodo.put("Efectivo", 0.0);
+                montosPorMetodo.put("Transferencia", 0.0);
 
                 System.out.println("\n=== PROCESANDO PAGOS ===\n");
 
-                for (int i = 0; i < totalRegistrados; i++) {
-                    MetodoPago actual = pagos[i];
+                for (int i = 0; i < pagos.size(); i++) {
+                    MetodoPago actual = pagos.get(i);
                     System.out.println("Pago " + (i + 1) + ": " + actual.getTipoMetodo());
                     actual.mostrarResumen();
 
-                    if (actual instanceof PagoEfectivo) {
-                        PagoEfectivo pe = (PagoEfectivo) actual;
-                        System.out.printf("Recibido: $%,.2f%n", pe.getMontoRecibido());
-                        System.out.printf("Cambio: $%,.2f%n", pe.calcularCambio());
-                    }
-
                     if (actual.procesarPago()) {
                         System.out.println("Estado: APROBADO");
-                        if (!(actual instanceof PagoEfectivo)) {
-                            System.out.println("Comprobante: " + actual.generarComprobante());
+                        String comprobante = actual.generarComprobante();
+                        if (!comprobante.isEmpty()) {
+                            System.out.println("Comprobante: " + comprobante);
                         }
                         aprobados++;
                         montoAprobado += actual.getMonto();
 
-                        if (actual.getTipoMetodo().equals("Tarjeta")) {
-                            totalTarjeta += actual.getMonto();
-                        } else if (actual.getTipoMetodo().equals("Efectivo")) {
-                            totalEfectivo += actual.getMonto();
-                        } else if (actual.getTipoMetodo().equals("Transferencia")) {
-                            totalTransferencia += actual.getMonto();
-                        }
+                        String tipo = actual.getTipoMetodo();
+                        montosPorMetodo.put(tipo, montosPorMetodo.get(tipo) + actual.getMonto());
                     } else {
                         System.out.println("Estado: RECHAZADO (Monto excede limite)");
                         rechazados++;
@@ -98,14 +87,14 @@ public class Main {
                 }
 
                 System.out.println("=== RESUMEN ===");
-                System.out.println("Total pagos procesados: " + totalRegistrados);
+                System.out.println("Total pagos procesados: " + pagos.size());
                 System.out.printf("Pagos aprobados: %d ($%,.2f)%n", aprobados, montoAprobado);
                 System.out.printf("Pagos rechazados: %d ($%,.2f)%n%n", rechazados, montoRechazado);
 
                 System.out.println("Monto por tipo de metodo:");
-                System.out.printf("- Tarjeta: $%,.2f%n", totalTarjeta);
-                System.out.printf("- Efectivo: $%,.2f%n", totalEfectivo);
-                System.out.printf("- Transferencia: $%,.2f%n", totalTransferencia);
+                for (Map.Entry<String, Double> entry : montosPorMetodo.entrySet()) {
+                    System.out.printf("- %s: $%,.2f%n", entry.getKey(), entry.getValue());
+                }
             } else if (opcion != 5) {
                 System.out.println("Opcion invalida.");
             }

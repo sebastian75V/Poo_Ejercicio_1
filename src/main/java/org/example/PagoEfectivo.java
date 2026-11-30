@@ -23,13 +23,20 @@ public class PagoEfectivo extends MetodoPago {
     }
 
     @Override
+    public void mostrarResumen() {
+        super.mostrarResumen();
+        System.out.printf("Recibido: $%,.2f%n", montoRecibido);
+        System.out.printf("Cambio: $%,.2f%n", calcularCambio());
+    }
+
+    @Override
     public boolean procesarPago() {
         return true;
     }
 
     @Override
     public String generarComprobante() {
-        return String.format("Pago en efectivo - Cambio: $%,.2f", calcularCambio());
+        return "";
     }
 
     @Override
